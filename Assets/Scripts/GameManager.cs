@@ -24,6 +24,7 @@ public class GameManager : MonoBehaviour
     public float appearStaggerSeconds = 0.04f;
     public float matchedDisappearDelaySeconds = 0.45f;
     public float matchedDisappearDurationSeconds = 0.22f;
+    public float capybaraMessageVisibleSeconds = 4f;
 
     [Header("Editor Preview")]
     public bool editorPreview = false;
@@ -53,6 +54,13 @@ public class GameManager : MonoBehaviour
     private Button _resultRematchButton;
     private Text _resultBackButtonText;
     private Text _resultRematchButtonText;
+    private GameObject _capybaraCardRoot;
+    private CanvasGroup _capybaraCardGroup;
+    private RectTransform _capybaraCardRect;
+    private Text _capybaraMessageText;
+    private Image _capybaraIconImage;
+    private Coroutine _capybaraMessageRoutine;
+    private bool _capybaraMessageActive = false;
     private GameObject _onlineHudRoot;
     private Text _scorePanelText;
     private Text _scorePopupText;
@@ -650,6 +658,8 @@ void TrocarCena()
 
         if (isMatch)
         {
+            int matchedCardValue = cards[c[0]].GetComponent<Card>().cardValue;
+
             _matches++;
             if (matchText != null)
                 matchText.text = "Acertos: " + _matches;
@@ -659,6 +669,9 @@ void TrocarCena()
 
             if (educationalInfo != null)
                 educationalInfo.ShowSuccessMessage();
+
+            if (IsCapybaraCardValue(matchedCardValue))
+                ShowCapybaraSpecialMessage(matchedCardValue);
 
             StartCoroutine(HideMatchedCardsAfterDelay(c));
         }
@@ -699,7 +712,11 @@ void TrocarCena()
             string currentScene = SceneManager.GetActiveScene().name;
             if (isMatch)
             {
-                StartCoroutine(LoadNextSceneAfterDelay(currentScene, matchedDisappearDelaySeconds + matchedDisappearDurationSeconds));
+                float sceneDelay = matchedDisappearDelaySeconds + matchedDisappearDurationSeconds;
+                if (_capybaraMessageActive)
+                    sceneDelay += capybaraMessageVisibleSeconds;
+
+                StartCoroutine(LoadNextSceneAfterDelay(currentScene, sceneDelay));
             }
             else
             {
@@ -736,7 +753,197 @@ void TrocarCena()
 
         yield return new WaitForSeconds(matchedDisappearDurationSeconds);
 
+        if (!_capybaraMessageActive)
+            Card.DO_NOT = false;
+    }
+
+    private bool IsCapybaraCardValue(int cardValue)
+    {
+        Sprite face = getCardFace(cardValue);
+        return face != null && face.name.ToLowerInvariant().Contains("capivara");
+    }
+
+    private string GetCapybaraMessageForCurrentScene()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (sceneName == SceneIds.Level1)
+            return "As capivaras vivem em ambientes naturais e ajudam a mostrar que o rio est\u00e1 saud\u00e1vel!";
+
+        if (sceneName == SceneIds.Level2)
+            return "O lixo nas margens do rio coloca em risco o habitat das capivaras.";
+
+        if (sceneName == SceneIds.Level3)
+            return "Recuperar o Rio Tiet\u00ea tamb\u00e9m significa proteger esp\u00e9cies como a capivara da polui\u00e7\u00e3o.";
+
+        return "A capivara lembra que proteger o rio tambem protege a vida ao redor dele.";
+    }
+
+    private void ShowCapybaraSpecialMessage(int cardValue)
+    {
+        EnsureCapybaraCard();
+
+        if (_capybaraCardRoot == null)
+            return;
+
+        if (_capybaraMessageRoutine != null)
+            StopCoroutine(_capybaraMessageRoutine);
+
+        _capybaraMessageText.text = GetCapybaraMessageForCurrentScene();
+        _capybaraIconImage.sprite = getCardFace(cardValue);
+        _capybaraIconImage.enabled = _capybaraIconImage.sprite != null;
+
+        _capybaraMessageRoutine = StartCoroutine(PlayCapybaraMessageRoutine());
+    }
+
+    private void EnsureCapybaraCard()
+    {
+        if (_capybaraCardRoot != null)
+            return;
+
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (canvas == null)
+            return;
+
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        _capybaraCardRoot = new GameObject("CapybaraSpecialCard", typeof(RectTransform), typeof(CanvasGroup));
+        _capybaraCardRoot.transform.SetParent(canvas.transform, false);
+        _capybaraCardRoot.SetActive(false);
+
+        RectTransform rootRect = _capybaraCardRoot.GetComponent<RectTransform>();
+        rootRect.anchorMin = Vector2.zero;
+        rootRect.anchorMax = Vector2.one;
+        rootRect.offsetMin = Vector2.zero;
+        rootRect.offsetMax = Vector2.zero;
+
+        _capybaraCardGroup = _capybaraCardRoot.GetComponent<CanvasGroup>();
+        _capybaraCardGroup.alpha = 0f;
+        _capybaraCardGroup.blocksRaycasts = true;
+        _capybaraCardGroup.interactable = false;
+
+        GameObject card = new GameObject("SpecialCardPanel", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Shadow));
+        card.transform.SetParent(_capybaraCardRoot.transform, false);
+
+        _capybaraCardRect = card.GetComponent<RectTransform>();
+        _capybaraCardRect.anchorMin = new Vector2(0.5f, 0.5f);
+        _capybaraCardRect.anchorMax = new Vector2(0.5f, 0.5f);
+        _capybaraCardRect.pivot = new Vector2(0.5f, 0.5f);
+        _capybaraCardRect.sizeDelta = new Vector2(690f, 250f);
+        _capybaraCardRect.anchoredPosition = new Vector2(0f, 92f);
+
+        Image cardImage = card.GetComponent<Image>();
+        cardImage.color = new Color(0.95f, 0.90f, 0.76f, 0.98f);
+
+        Outline outline = card.GetComponent<Outline>();
+        outline.effectColor = new Color(0.48f, 0.22f, 0.11f, 0.9f);
+        outline.effectDistance = new Vector2(5f, -5f);
+
+        Shadow shadow = card.GetComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.22f);
+        shadow.effectDistance = new Vector2(9f, -9f);
+
+        GameObject iconFrame = new GameObject("CapybaraIconFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+        iconFrame.transform.SetParent(card.transform, false);
+        RectTransform iconFrameRect = iconFrame.GetComponent<RectTransform>();
+        iconFrameRect.anchorMin = new Vector2(0f, 0.5f);
+        iconFrameRect.anchorMax = new Vector2(0f, 0.5f);
+        iconFrameRect.pivot = new Vector2(0.5f, 0.5f);
+        iconFrameRect.sizeDelta = new Vector2(150f, 170f);
+        iconFrameRect.anchoredPosition = new Vector2(100f, 0f);
+
+        Image iconFrameImage = iconFrame.GetComponent<Image>();
+        iconFrameImage.color = new Color(0.30f, 0.57f, 0.35f, 1f);
+
+        Outline iconOutline = iconFrame.GetComponent<Outline>();
+        iconOutline.effectColor = new Color(0.29f, 0.13f, 0.06f, 0.85f);
+        iconOutline.effectDistance = new Vector2(3f, -3f);
+
+        GameObject icon = new GameObject("CapybaraIcon", typeof(RectTransform), typeof(Image));
+        icon.transform.SetParent(iconFrame.transform, false);
+        RectTransform iconRect = icon.GetComponent<RectTransform>();
+        iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+        iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+        iconRect.pivot = new Vector2(0.5f, 0.5f);
+        iconRect.sizeDelta = new Vector2(124f, 124f);
+        iconRect.anchoredPosition = Vector2.zero;
+
+        _capybaraIconImage = icon.GetComponent<Image>();
+        _capybaraIconImage.preserveAspect = true;
+
+        GameObject title = new GameObject("SpecialCardTitle", typeof(RectTransform), typeof(Text));
+        title.transform.SetParent(card.transform, false);
+        RectTransform titleRect = title.GetComponent<RectTransform>();
+        titleRect.anchorMin = new Vector2(0f, 1f);
+        titleRect.anchorMax = new Vector2(1f, 1f);
+        titleRect.pivot = new Vector2(0.5f, 1f);
+        titleRect.offsetMin = new Vector2(190f, -82f);
+        titleRect.offsetMax = new Vector2(-38f, -24f);
+
+        Text titleText = title.GetComponent<Text>();
+        titleText.font = font;
+        titleText.text = "Carta especial: Capivara";
+        titleText.fontSize = 30;
+        titleText.fontStyle = FontStyle.Bold;
+        titleText.alignment = TextAnchor.MiddleLeft;
+        titleText.color = new Color(0.43f, 0.18f, 0.10f, 1f);
+
+        GameObject message = new GameObject("SpecialCardMessage", typeof(RectTransform), typeof(Text));
+        message.transform.SetParent(card.transform, false);
+        RectTransform messageRect = message.GetComponent<RectTransform>();
+        messageRect.anchorMin = new Vector2(0f, 0f);
+        messageRect.anchorMax = new Vector2(1f, 1f);
+        messageRect.offsetMin = new Vector2(190f, 34f);
+        messageRect.offsetMax = new Vector2(-40f, -88f);
+
+        _capybaraMessageText = message.GetComponent<Text>();
+        _capybaraMessageText.font = font;
+        _capybaraMessageText.fontSize = 25;
+        _capybaraMessageText.fontStyle = FontStyle.Bold;
+        _capybaraMessageText.alignment = TextAnchor.MiddleLeft;
+        _capybaraMessageText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        _capybaraMessageText.verticalOverflow = VerticalWrapMode.Truncate;
+        _capybaraMessageText.color = new Color(0.26f, 0.22f, 0.15f, 1f);
+    }
+
+    private IEnumerator PlayCapybaraMessageRoutine()
+    {
+        _capybaraMessageActive = true;
+        Card.DO_NOT = true;
+        _capybaraCardRoot.SetActive(true);
+
+        float fadeInSeconds = 0.25f;
+        float fadeOutSeconds = 0.25f;
+        float elapsed = 0f;
+
+        while (elapsed < fadeInSeconds)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / fadeInSeconds);
+            _capybaraCardGroup.alpha = t;
+            _capybaraCardRect.localScale = Vector3.Lerp(Vector3.one * 0.92f, Vector3.one, t);
+            yield return null;
+        }
+
+        _capybaraCardGroup.alpha = 1f;
+        _capybaraCardRect.localScale = Vector3.one;
+
+        yield return new WaitForSeconds(capybaraMessageVisibleSeconds);
+
+        elapsed = 0f;
+        while (elapsed < fadeOutSeconds)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / fadeOutSeconds);
+            _capybaraCardGroup.alpha = 1f - t;
+            _capybaraCardRect.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.96f, t);
+            yield return null;
+        }
+
+        _capybaraCardRoot.SetActive(false);
+        _capybaraMessageActive = false;
         Card.DO_NOT = false;
+        _capybaraMessageRoutine = null;
     }
 
     private IEnumerator HidePreviewCardsAfterDelay()

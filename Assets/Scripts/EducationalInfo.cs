@@ -28,20 +28,29 @@ public class EducationalInfo : MonoBehaviour
     public void ShowSuccessMessage()
     {
         string msg = successMessages[Random.Range(0, successMessages.Count)];
-        successText.text = msg;
-        errorText.text = "";
+        if (successText != null)
+            successText.text = msg;
+
+        if (errorText != null)
+            errorText.text = "";
     }
 
     public void ShowErrorMessage()
     {
         string msg = errorMessages[Random.Range(0, errorMessages.Count)];
-        errorText.text = msg;
-        successText.text = "";
+        if (errorText != null)
+            errorText.text = msg;
+
+        if (successText != null)
+            successText.text = "";
     }
 
     public void HideInfo()
     {
-        successText.text = "";
-        errorText.text = "";
+        if (successText != null)
+            successText.text = "";
+
+        if (errorText != null)
+            errorText.text = "";
     }
 }
