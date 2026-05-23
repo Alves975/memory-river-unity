@@ -145,7 +145,7 @@ private void Start()
     if (sceneName == SceneIds.Level1)
     {
         generatedCardsCount = 8;
-        columns = 2;
+        columns = 4;
     }
     else if (sceneName == SceneIds.Level2)
     {
@@ -262,7 +262,11 @@ void TrocarCena()
             return;
 
         if (cards != null && cards.Length == generatedCardsCount && cardsContainer != null && cardsContainer.childCount == generatedCardsCount)
+        {
+            RebindGeneratedCards();
+            ApplyCardsLayout();
             return;
+        }
 
         if (cardPrefab == null || cardsContainer == null)
         {
@@ -295,17 +299,6 @@ void TrocarCena()
             #endif
             }
 
-        RectTransform containerRect = cardsContainer as RectTransform;
-        if (containerRect != null)
-        {
-            int rows = Mathf.CeilToInt((float)generatedCardsCount / Mathf.Max(1, columns));
-            float width = (columns * cellSize.x) + ((columns - 1) * spacing.x);
-            float height = (rows * cellSize.y) + ((rows - 1) * spacing.y);
-
-            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-        }
-
         cardsContainer.localScale = cardsScale;
 
         cards = new GameObject[generatedCardsCount];
@@ -317,30 +310,102 @@ void TrocarCena()
             cards[i] = cardObj;
             cardObj.transform.localScale = Vector3.one;
 
+            Card card = cardObj.GetComponent<Card>();
+            if (card == null)
+                card = cardObj.AddComponent<Card>();
+
+            MemoryCardButton memoryCardButton = cardObj.GetComponent<MemoryCardButton>();
+            if (memoryCardButton == null)
+                memoryCardButton = cardObj.AddComponent<MemoryCardButton>();
+
+            memoryCardButton.SetCardIndex(i);
+            memoryCardButton.SetGameManager(this);
+
+            Button button = cardObj.GetComponent<Button>();
+            if (button != null)
+            {
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(memoryCardButton.OnClickFlip);
+            }
+        }
+
+        ApplyCardsLayout();
+        RebindGeneratedCards();
+    }
+
+    private void ApplyCardsLayout()
+    {
+        if (cardsContainer == null)
+            return;
+
+        int safeColumns = Mathf.Max(1, columns);
+        int rows = Mathf.CeilToInt((float)generatedCardsCount / safeColumns);
+        float width = (safeColumns * cellSize.x) + ((safeColumns - 1) * spacing.x);
+        float height = (rows * cellSize.y) + ((rows - 1) * spacing.y);
+
+        RectTransform containerRect = cardsContainer as RectTransform;
+        if (containerRect != null)
+        {
+            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        }
+
+        cardsContainer.localScale = cardsScale;
+
+        for (int i = 0; i < generatedCardsCount; i++)
+        {
+            GameObject cardObj = GetGeneratedCardObject(i);
+            if (cardObj == null)
+                continue;
+
+            int row = i / safeColumns;
+            int column = i % safeColumns;
+
             RectTransform cardRect = cardObj.GetComponent<RectTransform>();
             if (cardRect != null)
             {
-                int row = i / Mathf.Max(1, columns);
-                int column = i % Mathf.Max(1, columns);
-
                 cardRect.anchorMin = new Vector2(0f, 1f);
                 cardRect.anchorMax = new Vector2(0f, 1f);
                 cardRect.pivot = new Vector2(0f, 1f);
                 cardRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, cellSize.x);
                 cardRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, cellSize.y);
-               float totalWidth = (columns * cellSize.x) + ((columns - 1) * spacing.x);
-               float totalHeight = (Mathf.CeilToInt((float)generatedCardsCount / columns) * cellSize.y);
-
-               cardRect.anchoredPosition = new Vector2(
-        column * (cellSize.x + spacing.x),
-        -row * (cellSize.y + spacing.y)
-    );
-                cardRect.localScale = Vector3.one;
+                cardRect.anchoredPosition = new Vector2(
+                    column * (cellSize.x + spacing.x),
+                    -row * (cellSize.y + spacing.y)
+                );
             }
 
-            Card card = cardObj.GetComponent<Card>();
-            if (card == null)
-                card = cardObj.AddComponent<Card>();
+            cardObj.transform.localScale = Vector3.one;
+        }
+    }
+
+    private GameObject GetGeneratedCardObject(int index)
+    {
+        if (cardsContainer != null && index < cardsContainer.childCount)
+            return cardsContainer.GetChild(index).gameObject;
+
+        if (cards != null && index < cards.Length && cards[index] != null)
+            return cards[index];
+
+        return null;
+    }
+
+    private void RebindGeneratedCards()
+    {
+        if (cardsContainer == null)
+            return;
+
+        if (cards == null || cards.Length != generatedCardsCount)
+            cards = new GameObject[generatedCardsCount];
+
+        for (int i = 0; i < generatedCardsCount; i++)
+        {
+            GameObject cardObj = GetGeneratedCardObject(i);
+            if (cardObj == null)
+                continue;
+
+            cards[i] = cardObj;
+            cardObj.name = "Card_" + i;
 
             MemoryCardButton memoryCardButton = cardObj.GetComponent<MemoryCardButton>();
             if (memoryCardButton == null)
