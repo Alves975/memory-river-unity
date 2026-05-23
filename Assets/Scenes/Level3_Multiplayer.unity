@@ -1906,6 +1906,7 @@ GameObject:
   - component: {fileID: 912145790}
   - component: {fileID: 912145792}
   - component: {fileID: 912145791}
+  - component: {fileID: 912145793}
   m_Layer: 5
   m_Name: bg
   m_TagString: Untagged
@@ -1962,6 +1963,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &912145793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912145789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d9db878e7ce4b64aa2bd2e62108ce21, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!222 &912145792
 CanvasRenderer:
   m_ObjectHideFlags: 0
