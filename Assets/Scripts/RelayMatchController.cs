@@ -39,6 +39,7 @@ public class RelayMatchController : MonoBehaviour
     private bool _previewRunning;
     private bool _turnLocked;
     private bool _gameOver;
+    private bool _loadingNextLevel;
     private bool _hostGameplayReady;
     private bool _guestGameplayReady;
 
@@ -49,6 +50,7 @@ public class RelayMatchController : MonoBehaviour
     private int _lastScoreEventSlot = -1;
     private int _lastPointsEarned;
     private int _lastComboValue;
+    private int _lastCapybaraCardValue;
     private int _currentTurnSlot;
     private int _firstSelectionIndex = -1;
     private ulong _hostClientId = ulong.MaxValue;
@@ -248,7 +250,7 @@ public class RelayMatchController : MonoBehaviour
 
     public void RequestFlip(int cardIndex)
     {
-        if (!GameLaunchConfig.IsOnlineMode || !SessionRunning)
+        if (!SessionRunning)
             return;
 
         if (_previewRunning || _gameOver)
@@ -265,6 +267,7 @@ public class RelayMatchController : MonoBehaviour
             writer.WriteValueSafe(cardIndex);
             _networkManager.CustomMessagingManager.SendNamedMessage(FlipRequestMessage, NetworkManager.ServerClientId, writer);
         }
+
     }
 
     public void LeaveMatchAndReturnToMenu(string reason)
@@ -277,7 +280,7 @@ public class RelayMatchController : MonoBehaviour
 
     public void RequestRematch()
     {
-        if (!GameLaunchConfig.IsOnlineMode || !SessionRunning || _returningToMenu)
+        if (!SessionRunning || _returningToMenu)
             return;
 
         if (_networkManager.IsHost)
@@ -441,7 +444,7 @@ public class RelayMatchController : MonoBehaviour
             if (!_gameStarted)
             {
                 _gameStarted = true;
-                _networkManager.SceneManager.LoadScene(SceneIds.Gameplay, LoadSceneMode.Single);
+                _networkManager.SceneManager.LoadScene(SceneIds.Level1, LoadSceneMode.Single);
             }
             else
             {
@@ -471,7 +474,7 @@ public class RelayMatchController : MonoBehaviour
                 _turnLocked = false;
                 _previewRoutineStarted = false;
 
-                if (SceneManager.GetActiveScene().name == SceneIds.Gameplay)
+                if (IsOnlineGameplayScene(SceneManager.GetActiveScene().name))
                 {
                     StartCoroutine(ReturnToMenuRoutine("O outro jogador saiu da partida.", false));
                 }
@@ -495,14 +498,16 @@ public class RelayMatchController : MonoBehaviour
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != SceneIds.Gameplay)
+        if (!IsOnlineGameplayScene(scene.name))
         {
             _gameManager = null;
             return;
         }
 
-        if (!GameLaunchConfig.IsOnlineMode)
+        if (!SessionRunning)
             return;
+
+        PrepareForLevelScene();
 
         _gameManager = FindObjectOfType<GameManager>();
         if (_gameManager == null)
@@ -524,7 +529,7 @@ public class RelayMatchController : MonoBehaviour
         if (_networkManager == null || !_networkManager.IsHost)
             return;
 
-        if (SceneManager.GetActiveScene().name != SceneIds.Gameplay)
+        if (!IsOnlineGameplayScene(SceneManager.GetActiveScene().name))
             return;
 
         if (_gameManager == null)
@@ -577,11 +582,10 @@ public class RelayMatchController : MonoBehaviour
 
         _boardValues = values.ToArray();
         _boardStates = new int[_boardValues.Length];
-        _scores[0] = 0;
-        _scores[1] = 0;
         _currentTurnSlot = 0;
         _firstSelectionIndex = -1;
         _gameOver = false;
+        _loadingNextLevel = false;
         _turnLocked = false;
         _previewRunning = false;
         _boardInitialized = true;
@@ -633,9 +637,15 @@ public class RelayMatchController : MonoBehaviour
             return;
 
         int senderSlot = GetPlayerSlot(senderClientId);
+        if (senderSlot < 0)
+        {
+            BroadcastSnapshot("Jogador nao identificado.");
+            return;
+        }
+
         if (senderSlot != _currentTurnSlot)
         {
-            BroadcastSnapshot("Nao e o turno desse jogador.");
+            BroadcastSnapshot("Vez do Jogador " + (_currentTurnSlot + 1) + ".");
             return;
         }
 
@@ -678,16 +688,25 @@ public class RelayMatchController : MonoBehaviour
         _lastScoreEventSlot = playerSlot;
         _lastPointsEarned = pointsEarned;
         _lastComboValue = _comboStreaks[playerSlot];
+        _lastCapybaraCardValue = IsCapybaraMatchValue(_boardValues[firstCardIndex]) ? _boardValues[firstCardIndex] : 0;
+        _currentTurnSlot = playerSlot == 0 ? 1 : 0;
         _turnLocked = false;
 
         if (AllPairsMatched())
         {
+            if (HasNextOnlineLevel())
+            {
+                BroadcastSnapshot(BuildLevelCompleteMessage());
+                StartCoroutine(LoadNextOnlineLevelAfterDelay());
+                yield break;
+            }
+
             _gameOver = true;
-            BroadcastSnapshot(BuildGameOverMessage());
+            BroadcastSnapshot(BuildFinalGameOverMessage());
             yield break;
         }
 
-        BroadcastSnapshot("Par encontrado. Combo x" + _comboStreaks[playerSlot] + "  +" + pointsEarned + " ponto(s).");
+        BroadcastSnapshot("Par encontrado. Vez do Jogador " + (_currentTurnSlot + 1) + ".");
     }
 
     private IEnumerator ResolveMismatchRoutine(int firstCardIndex, int secondCardIndex)
@@ -700,6 +719,7 @@ public class RelayMatchController : MonoBehaviour
         _lastScoreEventSlot = -1;
         _lastPointsEarned = 0;
         _lastComboValue = 0;
+        _lastCapybaraCardValue = 0;
         _currentTurnSlot = _currentTurnSlot == 0 ? 1 : 0;
         _turnLocked = false;
 
@@ -739,6 +759,7 @@ public class RelayMatchController : MonoBehaviour
             writer.WriteValueSafe(snapshot.LastScoreEventSlot);
             writer.WriteValueSafe(snapshot.LastPointsEarned);
             writer.WriteValueSafe(snapshot.LastComboValue);
+            writer.WriteValueSafe(snapshot.LastCapybaraCardValue);
             writer.WriteValueSafe(snapshot.StatusMessage);
 
             _networkManager.CustomMessagingManager.SendNamedMessageToAll(StateSyncMessage, writer);
@@ -772,6 +793,7 @@ public class RelayMatchController : MonoBehaviour
         reader.ReadValueSafe(out snapshot.LastScoreEventSlot);
         reader.ReadValueSafe(out snapshot.LastPointsEarned);
         reader.ReadValueSafe(out snapshot.LastComboValue);
+        reader.ReadValueSafe(out snapshot.LastCapybaraCardValue);
         reader.ReadValueSafe(out snapshot.StatusMessage);
 
         _latestSnapshot = snapshot;
@@ -817,7 +839,7 @@ public class RelayMatchController : MonoBehaviour
 
     private void ApplySnapshotToGameplay(SnapshotState snapshot)
     {
-        if (SceneManager.GetActiveScene().name != SceneIds.Gameplay)
+        if (!IsOnlineGameplayScene(SceneManager.GetActiveScene().name))
             return;
 
         if (_gameManager == null)
@@ -843,6 +865,7 @@ public class RelayMatchController : MonoBehaviour
             snapshot.LastScoreEventSlot,
             snapshot.LastPointsEarned,
             snapshot.LastComboValue,
+            snapshot.LastCapybaraCardValue,
             snapshot.StatusMessage.ToString());
     }
 
@@ -863,6 +886,7 @@ public class RelayMatchController : MonoBehaviour
         snapshot.LastScoreEventSlot = _lastScoreEventSlot;
         snapshot.LastPointsEarned = _lastPointsEarned;
         snapshot.LastComboValue = _lastComboValue;
+        snapshot.LastCapybaraCardValue = _lastCapybaraCardValue;
         snapshot.StatusMessage = new FixedString128Bytes(statusMessage ?? "");
         return snapshot;
     }
@@ -886,6 +910,9 @@ public class RelayMatchController : MonoBehaviour
         if (clientId == _guestClientId)
             return 1;
 
+        if (HasBothPlayers() && clientId != _hostClientId)
+            return 1;
+
         return -1;
     }
 
@@ -893,6 +920,12 @@ public class RelayMatchController : MonoBehaviour
     {
         if (_networkManager == null)
             return -1;
+
+        if (_networkManager.IsHost)
+            return 0;
+
+        if (_networkManager.IsClient && !_networkManager.IsHost)
+            return 1;
 
         ulong localClientId = _networkManager.LocalClientId;
         if (localClientId == snapshot.HostClientId)
@@ -925,12 +958,106 @@ public class RelayMatchController : MonoBehaviour
         return _currentTurnSlot == 0 ? "Vez do Jogador 1." : "Vez do Jogador 2.";
     }
 
-    private string BuildGameOverMessage()
+    private bool IsCapybaraMatchValue(int cardValue)
+    {
+        if (_gameManager == null)
+            _gameManager = FindObjectOfType<GameManager>();
+
+        return _gameManager != null && _gameManager.IsCapybaraCardValue(cardValue);
+    }
+
+    private bool IsOnlineGameplayScene(string sceneName)
+    {
+        return sceneName == SceneIds.Level1 ||
+               sceneName == SceneIds.Level2 ||
+               sceneName == SceneIds.Level3;
+    }
+
+    private string GetNextOnlineLevel()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (sceneName == SceneIds.Level1)
+            return SceneIds.Level2;
+
+        if (sceneName == SceneIds.Level2)
+            return SceneIds.Level3;
+
+        return "";
+    }
+
+    private bool HasNextOnlineLevel()
+    {
+        return !string.IsNullOrEmpty(GetNextOnlineLevel());
+    }
+
+    private string GetCurrentLevelLabel()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (sceneName == SceneIds.Level1)
+            return "Nivel 1";
+
+        if (sceneName == SceneIds.Level2)
+            return "Nivel 2";
+
+        if (sceneName == SceneIds.Level3)
+            return "Nivel 3";
+
+        return "Nivel";
+    }
+
+    private string BuildLevelCompleteMessage()
+    {
+        return GetCurrentLevelLabel() + " concluido. Avancando para o proximo nivel.";
+    }
+
+    private IEnumerator LoadNextOnlineLevelAfterDelay()
+    {
+        if (_loadingNextLevel)
+            yield break;
+
+        _loadingNextLevel = true;
+        _turnLocked = true;
+
+        float delay = _lastCapybaraCardValue > 0 ? 4.8f : 1.4f;
+        yield return new WaitForSeconds(delay);
+
+        string nextLevel = GetNextOnlineLevel();
+        if (!string.IsNullOrEmpty(nextLevel) && _networkManager != null && _networkManager.IsHost && _networkManager.IsListening)
+            _networkManager.SceneManager.LoadScene(nextLevel, LoadSceneMode.Single);
+    }
+
+    private void PrepareForLevelScene()
+    {
+        _boardInitialized = false;
+        _previewRoutineStarted = false;
+        _previewRunning = false;
+        _turnLocked = false;
+        _gameOver = false;
+        _loadingNextLevel = false;
+        _firstSelectionIndex = -1;
+        _comboStreaks[0] = 0;
+        _comboStreaks[1] = 0;
+        _lastScoreEventSlot = -1;
+        _lastPointsEarned = 0;
+        _lastComboValue = 0;
+        _lastCapybaraCardValue = 0;
+        _currentTurnSlot = 0;
+        _boardValues = Array.Empty<int>();
+        _boardStates = Array.Empty<int>();
+        _hostGameplayReady = false;
+        _guestGameplayReady = false;
+        _hasSnapshot = false;
+        _latestSnapshot = new SnapshotState();
+    }
+
+    private string BuildFinalGameOverMessage()
     {
         if (_scores[0] == _scores[1])
-            return "Empate. Missao concluida.";
+            return "Empate final depois dos 3 niveis.";
 
-        return _scores[0] > _scores[1] ? "Jogador 1 venceu a partida." : "Jogador 2 venceu a partida.";
+        return _scores[0] > _scores[1] ? "Jogador 1 venceu depois dos 3 niveis." : "Jogador 2 venceu depois dos 3 niveis.";
     }
 
     private void BeginRematch()
@@ -940,7 +1067,7 @@ public class RelayMatchController : MonoBehaviour
 
         ResetMatchStateKeepPlayers();
         PublishStatus("Reiniciando a partida...");
-        _networkManager.SceneManager.LoadScene(SceneIds.Gameplay, LoadSceneMode.Single);
+        _networkManager.SceneManager.LoadScene(SceneIds.Level1, LoadSceneMode.Single);
     }
 
     private void ResetMatchStateKeepPlayers()
@@ -958,6 +1085,7 @@ public class RelayMatchController : MonoBehaviour
         _lastScoreEventSlot = -1;
         _lastPointsEarned = 0;
         _lastComboValue = 0;
+        _lastCapybaraCardValue = 0;
         _currentTurnSlot = 0;
         _boardValues = Array.Empty<int>();
         _boardStates = Array.Empty<int>();
@@ -985,6 +1113,7 @@ public class RelayMatchController : MonoBehaviour
         _lastScoreEventSlot = -1;
         _lastPointsEarned = 0;
         _lastComboValue = 0;
+        _lastCapybaraCardValue = 0;
         _currentTurnSlot = 0;
         _boardValues = Array.Empty<int>();
         _boardStates = Array.Empty<int>();
@@ -1065,6 +1194,7 @@ public class RelayMatchController : MonoBehaviour
         public int LastScoreEventSlot;
         public int LastPointsEarned;
         public int LastComboValue;
+        public int LastCapybaraCardValue;
         public FixedString128Bytes StatusMessage;
     }
 }

@@ -5,6 +5,14 @@ using UnityEngine.UI;
 [RequireComponent(typeof(RectTransform))]
 public class FullscreenBackgroundFitter : MonoBehaviour
 {
+    public enum FitMode
+    {
+        Cover,
+        Contain
+    }
+
+    [SerializeField] private FitMode fitMode = FitMode.Cover;
+
     private RectTransform _rectTransform;
     private Image _image;
 
@@ -41,6 +49,9 @@ public class FullscreenBackgroundFitter : MonoBehaviour
         if (_image == null)
             _image = GetComponent<Image>();
 
+        if (_image != null)
+            _image.raycastTarget = false;
+
         float parentWidth = parentRect.rect.width;
         float parentHeight = parentRect.rect.height;
         if (parentWidth <= 0f || parentHeight <= 0f)
@@ -50,13 +61,35 @@ public class FullscreenBackgroundFitter : MonoBehaviour
         if (_image != null && _image.sprite != null && _image.sprite.rect.height > 0f)
             aspect = _image.sprite.rect.width / _image.sprite.rect.height;
 
-        float targetWidth = parentWidth;
-        float targetHeight = parentWidth / aspect;
+        float widthFromParent = parentWidth;
+        float heightFromParent = parentWidth / aspect;
+        float widthFromHeight = parentHeight * aspect;
+        float heightFromHeight = parentHeight;
 
-        if (targetHeight < parentHeight)
+        float targetWidth;
+        float targetHeight;
+
+        if (fitMode == FitMode.Cover)
         {
-            targetHeight = parentHeight;
-            targetWidth = parentHeight * aspect;
+            targetWidth = widthFromParent;
+            targetHeight = heightFromParent;
+
+            if (targetHeight < parentHeight)
+            {
+                targetHeight = heightFromHeight;
+                targetWidth = widthFromHeight;
+            }
+        }
+        else
+        {
+            targetWidth = widthFromParent;
+            targetHeight = heightFromParent;
+
+            if (targetHeight > parentHeight)
+            {
+                targetHeight = heightFromHeight;
+                targetWidth = widthFromHeight;
+            }
         }
 
         _rectTransform.anchorMin = new Vector2(0.5f, 0.5f);

@@ -62,9 +62,14 @@ public class GameManager : MonoBehaviour
     private Coroutine _capybaraMessageRoutine;
     private bool _capybaraMessageActive = false;
     private GameObject _onlineHudRoot;
+    private GameObject _roomInfoPopupRoot;
+    private GameObject _turnInfoPopupRoot;
+    private Text _roomInfoText;
+    private Text _turnInfoText;
     private Text _scorePanelText;
     private Text _scorePopupText;
     private Coroutine _scorePopupRoutine;
+    private string _lastOnlineCapybaraSignature = "";
 
     public AudioClip successSound;
     public AudioClip errorSound;
@@ -150,23 +155,9 @@ private void Start()
 {
     string sceneName = SceneManager.GetActiveScene().name;
 
-    if (sceneName == SceneIds.Level1)
-    {
-        generatedCardsCount = 8;
-        columns = 4;
-    }
-    else if (sceneName == SceneIds.Level2)
-    {
-        generatedCardsCount = 12;
-        columns = 3;
-    }
-    else if (sceneName == SceneIds.Level3)
-    {
-        generatedCardsCount = 16;
-        columns = 4;
-    }
+    ApplySceneCardSettings();
 
-    _onlineMode = GameLaunchConfig.IsOnlineMode && RelayMatchController.Instance.SessionRunning;
+    _onlineMode = RelayMatchController.Instance.SessionRunning;
 
     EnsureCardsAreReady();
 
@@ -346,6 +337,8 @@ void TrocarCena()
         if (cardsContainer == null)
             return;
 
+        cardsContainer.SetAsLastSibling();
+
         int safeColumns = Mathf.Max(1, columns);
         int rows = Mathf.CeilToInt((float)generatedCardsCount / safeColumns);
         float width = (safeColumns * cellSize.x) + ((safeColumns - 1) * spacing.x);
@@ -384,6 +377,15 @@ void TrocarCena()
             }
 
             cardObj.transform.localScale = Vector3.one;
+
+            Image cardImage = cardObj.GetComponent<Image>();
+            if (cardImage != null)
+            {
+                Color color = cardImage.color;
+                color.a = 1f;
+                cardImage.color = color;
+                cardImage.enabled = true;
+            }
         }
     }
 
@@ -434,14 +436,15 @@ void TrocarCena()
     public void ConfigureOnlineMode(bool resetVisuals = false)
     {
         _onlineMode = true;
+        ApplySceneCardSettings();
         EnsureCardsAreReady();
 
         EnsureResultOverlay();
         EnsureOnlineHud();
+        HideLaunchModeTextForOnline();
 
         if (_onlineConfigured && !resetVisuals)
         {
-            UpdateLaunchModeText();
             return;
         }
 
@@ -479,7 +482,7 @@ void TrocarCena()
         }
 
         _onlineConfigured = true;
-        UpdateLaunchModeText();
+        HideLaunchModeTextForOnline();
     }
 
     public void ApplyOnlineSnapshot(
@@ -496,6 +499,7 @@ void TrocarCena()
         int lastScoreEventSlot,
         int lastPointsEarned,
         int lastComboValue,
+        int lastCapybaraCardValue,
         string statusMessage)
     {
         _onlineMode = true;
@@ -539,20 +543,9 @@ void TrocarCena()
 
         UpdateScorePanel(scorePlayerOne, scorePlayerTwo, localPlayerSlot);
         HandleOnlineScorePopup(scorePlayerOne, scorePlayerTwo, localPlayerSlot, lastScoreEventSlot, lastPointsEarned, lastComboValue);
+        HandleOnlineCapybaraMessage(scorePlayerOne, scorePlayerTwo, lastCapybaraCardValue);
 
-        if (launchModeText == null)
-            launchModeText = CreateLaunchModeText();
-
-        if (launchModeText != null)
-        {
-            string localPlayerText = localPlayerSlot >= 0 ? "Jogador " + (localPlayerSlot + 1) : "Conectando...";
-            string turnText = waitingForOpponent ? "Aguardando o segundo jogador" :
-                gameOver ? "Partida encerrada" :
-                previewRunning ? "Memorize as cartas" :
-                currentTurnSlot == localPlayerSlot ? "Sua vez" : "Vez do oponente";
-
-            launchModeText.text = "Sala: " + GameLaunchConfig.RoomCode + "  |  " + localPlayerText + "\n" + turnText + "\n" + statusMessage;
-        }
+        UpdateOnlineInfoPopups(currentTurnSlot, localPlayerSlot, previewRunning, waitingForOpponent, gameOver, statusMessage);
 
         if (gameOver)
         {
@@ -633,7 +626,7 @@ void TrocarCena()
             return cardBack;
 
         int index = Mathf.Clamp(i - 1, 0, cardFace.Length - 1);
-        return cardFace[index];
+        return cardFace[index] != null ? cardFace[index] : cardBack;
     }
 
     private void CheckCards()
@@ -757,10 +750,23 @@ void TrocarCena()
             Card.DO_NOT = false;
     }
 
-    private bool IsCapybaraCardValue(int cardValue)
+    public bool IsCapybaraCardValue(int cardValue)
     {
         Sprite face = getCardFace(cardValue);
         return face != null && face.name.ToLowerInvariant().Contains("capivara");
+    }
+
+    private void HandleOnlineCapybaraMessage(int scorePlayerOne, int scorePlayerTwo, int cardValue)
+    {
+        if (cardValue <= 0)
+            return;
+
+        string signature = scorePlayerOne + ":" + scorePlayerTwo + ":" + cardValue;
+        if (_lastOnlineCapybaraSignature == signature)
+            return;
+
+        _lastOnlineCapybaraSignature = signature;
+        ShowCapybaraSpecialMessage(cardValue);
     }
 
     private string GetCapybaraMessageForCurrentScene()
@@ -909,7 +915,8 @@ void TrocarCena()
     private IEnumerator PlayCapybaraMessageRoutine()
     {
         _capybaraMessageActive = true;
-        Card.DO_NOT = true;
+        if (!_onlineMode)
+            Card.DO_NOT = true;
         _capybaraCardRoot.SetActive(true);
 
         float fadeInSeconds = 0.25f;
@@ -942,7 +949,8 @@ void TrocarCena()
 
         _capybaraCardRoot.SetActive(false);
         _capybaraMessageActive = false;
-        Card.DO_NOT = false;
+        if (!_onlineMode)
+            Card.DO_NOT = false;
         _capybaraMessageRoutine = null;
     }
 
@@ -1034,6 +1042,8 @@ void TrocarCena()
         if (launchModeText == null)
             return;
 
+        launchModeText.gameObject.SetActive(true);
+
         switch (GameLaunchConfig.CurrentMode)
         {
             case GameLaunchMode.CreateMatch:
@@ -1045,6 +1055,36 @@ void TrocarCena()
             default:
                 launchModeText.text = "Modo: Historia  |  Capitulo: " + GameLaunchConfig.StoryChapter;
                 break;
+        }
+    }
+
+    private void HideLaunchModeTextForOnline()
+    {
+        if (launchModeText == null)
+            launchModeText = CreateLaunchModeText();
+
+        if (launchModeText != null)
+            launchModeText.gameObject.SetActive(false);
+    }
+
+    private void ApplySceneCardSettings()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (sceneName == SceneIds.Level1)
+        {
+            generatedCardsCount = 8;
+            columns = 4;
+        }
+        else if (sceneName == SceneIds.Level2)
+        {
+            generatedCardsCount = 12;
+            columns = 3;
+        }
+        else if (sceneName == SceneIds.Level3)
+        {
+            generatedCardsCount = 16;
+            columns = 4;
         }
     }
 
@@ -1128,6 +1168,62 @@ void TrocarCena()
             new Color(0.56f, 0.71f, 0.42f));
 
         _scorePopupText.gameObject.SetActive(false);
+
+        _roomInfoPopupRoot = CreatePopupPanel(
+            canvas.transform,
+            "RoomInfoPopup",
+            new Vector2(0f, 1f),
+            new Vector2(0f, 1f),
+            new Vector2(30f, -24f),
+            new Vector2(360f, 104f),
+            out _roomInfoText);
+
+        _turnInfoPopupRoot = CreatePopupPanel(
+            canvas.transform,
+            "TurnInfoPopup",
+            new Vector2(0f, 1f),
+            new Vector2(0f, 1f),
+            new Vector2(30f, -142f),
+            new Vector2(360f, 96f),
+            out _turnInfoText);
+    }
+
+    private GameObject CreatePopupPanel(Transform parent, string objectName, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition, Vector2 size, out Text contentText)
+    {
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        GameObject root = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+        root.transform.SetParent(parent, false);
+
+        RectTransform rect = root.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = new Vector2(anchorMin.x, anchorMin.y);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+
+        Image image = root.GetComponent<Image>();
+        image.color = new Color(0.95f, 0.90f, 0.78f, 0.96f);
+        image.raycastTarget = false;
+
+        Outline outline = root.AddComponent<Outline>();
+        outline.effectColor = new Color(0.66f, 0.28f, 0.15f, 0.85f);
+        outline.effectDistance = new Vector2(4f, -4f);
+
+        contentText = CreateOverlayText(
+            root.transform,
+            objectName + "Text",
+            font,
+            22,
+            FontStyle.Bold,
+            Vector2.zero,
+            new Vector2(size.x - 42f, size.y - 26f),
+            TextAnchor.MiddleLeft,
+            new Color(0.48f, 0.18f, 0.13f));
+
+        contentText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        contentText.verticalOverflow = VerticalWrapMode.Truncate;
+        return root;
     }
 
     private void EnsureResultOverlay()
@@ -1304,6 +1400,35 @@ void TrocarCena()
             _scorePanelText.text = "Seus pontos: " + scorePlayerTwo + "\nOponente: " + scorePlayerOne;
         else
             _scorePanelText.text = "Jogador 1: " + scorePlayerOne + "\nJogador 2: " + scorePlayerTwo;
+    }
+
+    private void UpdateOnlineInfoPopups(int currentTurnSlot, int localPlayerSlot, bool previewRunning, bool waitingForOpponent, bool gameOver, string statusMessage)
+    {
+        EnsureOnlineHud();
+
+        string localPlayerText = localPlayerSlot >= 0 ? "Jogador " + (localPlayerSlot + 1) : "Conectando...";
+        string roomCode = string.IsNullOrEmpty(GameLaunchConfig.RoomCode) ? "----" : GameLaunchConfig.RoomCode;
+
+        if (_roomInfoText != null)
+            _roomInfoText.text = "Sala: " + roomCode + "\nVoce: " + localPlayerText;
+
+        string turnText;
+        if (waitingForOpponent)
+            turnText = "Aguardando adversario";
+        else if (gameOver)
+            turnText = "Partida encerrada";
+        else if (previewRunning)
+            turnText = "Memorize as cartas";
+        else if (currentTurnSlot == localPlayerSlot)
+            turnText = "Sua vez";
+        else
+            turnText = "Vez do adversario";
+
+        if (_turnInfoText != null)
+        {
+            string message = string.IsNullOrEmpty(statusMessage) ? "" : "\n" + statusMessage;
+            _turnInfoText.text = turnText + message;
+        }
     }
 
     private void HandleOnlineScorePopup(int scorePlayerOne, int scorePlayerTwo, int localPlayerSlot, int lastScoreEventSlot, int lastPointsEarned, int lastComboValue)

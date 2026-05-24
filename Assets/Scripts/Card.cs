@@ -17,7 +17,7 @@ public class Card : MonoBehaviour
 
     private Sprite _cardBack;
     private Sprite _cardFace;
-    private GameObject _manager;
+    private GameManager _manager;
     private Image _image;
     private bool _isAnimating;
     private Color _baseColor = Color.white;
@@ -35,8 +35,14 @@ public class Card : MonoBehaviour
     public void setupGraphics()
     {
         EnsureReferences();
-        _cardBack = _manager.GetComponent<GameManager>().getCardBack();
-        _cardFace = _manager.GetComponent<GameManager>().getCardFace(_cardValue);
+        if (_manager == null)
+        {
+            Debug.LogError("Card nao encontrou GameManager para carregar as imagens.");
+            return;
+        }
+
+        _cardBack = _manager.getCardBack();
+        _cardFace = _manager.getCardFace(_cardValue);
         ShowFront();
     }
 
@@ -256,7 +262,24 @@ public class Card : MonoBehaviour
     private void EnsureReferences()
     {
         if (_manager == null)
-            _manager = GameObject.FindGameObjectWithTag("Manager");
+        {
+            GameObject managerObject = null;
+
+            try
+            {
+                managerObject = GameObject.FindGameObjectWithTag("Manager");
+            }
+            catch (UnityException)
+            {
+                managerObject = null;
+            }
+
+            if (managerObject != null)
+                _manager = managerObject.GetComponent<GameManager>();
+
+            if (_manager == null)
+                _manager = FindFirstObjectByType<GameManager>();
+        }
 
         if (_image == null)
             _image = GetComponent<Image>();
