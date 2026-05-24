@@ -528,6 +528,8 @@ void TrocarCena()
             card.ApplyOnlineVisual(getCardFace(cardValue), cardBack, cardStates[i]);
         }
 
+        BringActiveCapybaraCardToFront();
+
         bool localCanPlay = !waitingForOpponent && !previewRunning && !gameOver && localPlayerSlot >= 0 && currentTurnSlot == localPlayerSlot;
         Card.DO_NOT = !localCanPlay;
 
@@ -798,8 +800,15 @@ void TrocarCena()
         _capybaraMessageText.text = GetCapybaraMessageForCurrentScene();
         _capybaraIconImage.sprite = getCardFace(cardValue);
         _capybaraIconImage.enabled = _capybaraIconImage.sprite != null;
+        _capybaraCardRoot.transform.SetAsLastSibling();
 
         _capybaraMessageRoutine = StartCoroutine(PlayCapybaraMessageRoutine());
+    }
+
+    private void BringActiveCapybaraCardToFront()
+    {
+        if (_capybaraCardRoot != null && _capybaraCardRoot.activeSelf)
+            _capybaraCardRoot.transform.SetAsLastSibling();
     }
 
     private void EnsureCapybaraCard()
@@ -918,6 +927,7 @@ void TrocarCena()
         if (!_onlineMode)
             Card.DO_NOT = true;
         _capybaraCardRoot.SetActive(true);
+        _capybaraCardRoot.transform.SetAsLastSibling();
 
         float fadeInSeconds = 0.25f;
         float fadeOutSeconds = 0.25f;

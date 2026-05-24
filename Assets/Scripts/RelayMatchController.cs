@@ -689,7 +689,7 @@ public class RelayMatchController : MonoBehaviour
         _lastPointsEarned = pointsEarned;
         _lastComboValue = _comboStreaks[playerSlot];
         _lastCapybaraCardValue = IsCapybaraMatchValue(_boardValues[firstCardIndex]) ? _boardValues[firstCardIndex] : 0;
-        _currentTurnSlot = playerSlot == 0 ? 1 : 0;
+        _currentTurnSlot = playerSlot;
         _turnLocked = false;
 
         if (AllPairsMatched())
@@ -706,7 +706,7 @@ public class RelayMatchController : MonoBehaviour
             yield break;
         }
 
-        BroadcastSnapshot("Par encontrado. Vez do Jogador " + (_currentTurnSlot + 1) + ".");
+        BroadcastSnapshot("Par encontrado. Jogador " + (_currentTurnSlot + 1) + " continua.");
     }
 
     private IEnumerator ResolveMismatchRoutine(int firstCardIndex, int secondCardIndex)
