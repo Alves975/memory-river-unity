@@ -39,14 +39,12 @@ O video mostra:
 
 ![Logo UNIP](docs/media/unip-logo.png)
 
-Legenda:
 - logo da Universidade Paulista presente no documento academico.
 
 #### Figura 2. Menu principal
 
 ![Menu principal](docs/media/main-menu.png)
 
-Legenda:
 - tela inicial do jogo;
 - apresenta os fluxos `Modo Historia`, `Criar Partida`, `Encontrar Partida` e `Sair`.
 
@@ -54,7 +52,6 @@ Legenda:
 
 ![Criar partida](docs/media/create-match.png)
 
-Legenda:
 - painel online usado para criar uma sala;
 - o jogador clica em `Criar Sala` para gerar o codigo da partida.
 
@@ -62,7 +59,6 @@ Legenda:
 
 ![Encontrar partida](docs/media/join-match.png)
 
-Legenda:
 - tela em que o segundo jogador informa o codigo da sala;
 - usada para entrar na partida criada pelo host.
 
@@ -70,7 +66,6 @@ Legenda:
 
 ![Gameplay com feedback positivo](docs/media/gameplay-recycled.png)
 
-Legenda:
 - tela principal da partida;
 - mostra o tabuleiro, personagens, reserva ambiental e feedback educativo de acerto.
 
@@ -78,7 +73,6 @@ Legenda:
 
 ![Gameplay com feedback do vilao](docs/media/gameplay-villain.png)
 
-Legenda:
 - tela de gameplay durante a comparacao de cartas;
 - exibe mensagem contextual do antagonista.
 
@@ -86,7 +80,6 @@ Legenda:
 
 ![Tabuleiro da missao](docs/media/gameplay-board.png)
 
-Legenda:
 - tela base do tabuleiro da missao;
 - apresenta a grade de cartas, personagens e elementos de progresso ambiental.
 
@@ -94,7 +87,6 @@ Legenda:
 
 ![Tela de vitoria](docs/media/result-win.png)
 
-Legenda:
 - resultado exibido ao jogador vencedor;
 - mostra pontuacao final e botoes de acao.
 
