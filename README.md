@@ -1,6 +1,24 @@
 # Memory River
 
-Projeto academico de um jogo da memoria com tema ambiental, desenvolvido em Unity. Este documento foi escrito como material de handoff tecnico, para que outra pessoa consiga entender a estrutura do projeto, testar o sistema e continuar a implementacao sem precisar descobrir tudo do zero.
+Projeto academico de um jogo da memoria mobile com tema ambiental, desenvolvido em Unity para Android. O jogo transforma a conscientizacao sobre a poluicao do Rio Tiete em uma experiencia educativa, competitiva e multijogador, usando mecanicas de memoria, narrativa e comunicacao em rede.
+
+Este documento foi escrito como material de handoff tecnico e academico, para que outra pessoa consiga entender a proposta, a estrutura do projeto, o funcionamento do online, os testes realizados e os caminhos de continuidade sem precisar descobrir tudo do zero.
+
+## Contexto Academico
+
+- Curso: Ciencia da Computacao
+- Instituicao: Instituto de Ciencias Exatas e Tecnologicas - ICET
+- Trabalho: Atividades Praticas Supervisionadas
+- Projeto: Jogo mobile educativo `Memory River`
+- Ano-base do documento academico: 2025
+
+Integrantes citados no documento academico:
+
+- Eduardo Alves Martins
+- Giovanna dos Santos Silva
+- Isabella Silva Evaristo
+- Talisson Henrique Santos
+- Tauane Oliveira Lima
 
 ## Midia do Projeto
 
@@ -15,9 +33,16 @@ O video mostra:
 - partida online em funcionamento;
 - tela final de vitoria e derrota.
 
-### Galeria de telas
+### Galeria de imagens
 
-#### Figura 1. Menu principal
+#### Figura 1. Logo institucional
+
+![Logo UNIP](docs/media/unip-logo.png)
+
+Legenda:
+- logo da Universidade Paulista presente no documento academico.
+
+#### Figura 2. Menu principal
 
 ![Menu principal](docs/media/main-menu.png)
 
@@ -25,32 +50,15 @@ Legenda:
 - tela inicial do jogo;
 - apresenta os fluxos `Modo Historia`, `Criar Partida`, `Encontrar Partida` e `Sair`.
 
-#### Figura 2. Menu do modo historia
+#### Figura 3. Criar partida
 
-![Modo historia](docs/media/story-menu.png)
-
-Legenda:
-- tela intermediaria da campanha;
-- permite iniciar o `Capitulo 1` e retornar ao menu principal.
-
-#### Figura 3. Criar partida antes de gerar o codigo
-
-![Criar partida antes do codigo](docs/media/create-match-before-code.png)
+![Criar partida](docs/media/create-match.png)
 
 Legenda:
-- painel online antes da criacao da sala;
-- o codigo ainda nao foi gerado;
-- o jogador precisa clicar em `Criar Sala`.
+- painel online usado para criar uma sala;
+- o jogador clica em `Criar Sala` para gerar o codigo da partida.
 
-#### Figura 4. Criar partida depois de gerar o codigo
-
-![Criar partida depois do codigo](docs/media/create-match-after-code.png)
-
-Legenda:
-- painel online depois da criacao da sala;
-- o codigo de entrada fica visivel para ser compartilhado com o segundo jogador.
-
-#### Figura 5. Encontrar partida
+#### Figura 4. Encontrar partida
 
 ![Encontrar partida](docs/media/join-match.png)
 
@@ -58,29 +66,37 @@ Legenda:
 - tela em que o segundo jogador informa o codigo da sala;
 - usada para entrar na partida criada pelo host.
 
-#### Figura 6. Gameplay
+#### Figura 5. Gameplay com feedback positivo
 
-![Preview do gameplay](docs/media/gameplay-preview.png)
+![Gameplay com feedback positivo](docs/media/gameplay-recycled.png)
 
 Legenda:
 - tela principal da partida;
-- mostra o tabuleiro, o HUD de pontos e o estado da sala durante a rodada.
+- mostra o tabuleiro, personagens, reserva ambiental e feedback educativo de acerto.
 
-#### Figura 7. Tela de vitoria
+#### Figura 6. Gameplay com feedback do vilao
+
+![Gameplay com feedback do vilao](docs/media/gameplay-villain.png)
+
+Legenda:
+- tela de gameplay durante a comparacao de cartas;
+- exibe mensagem contextual do antagonista.
+
+#### Figura 7. Tabuleiro da missao
+
+![Tabuleiro da missao](docs/media/gameplay-board.png)
+
+Legenda:
+- tela base do tabuleiro da missao;
+- apresenta a grade de cartas, personagens e elementos de progresso ambiental.
+
+#### Figura 8. Tela de vitoria
 
 ![Tela de vitoria](docs/media/result-win.png)
 
 Legenda:
 - resultado exibido ao jogador vencedor;
 - mostra pontuacao final e botoes de acao.
-
-#### Figura 8. Tela de derrota
-
-![Tela de derrota](docs/media/result-lose.png)
-
-Legenda:
-- resultado exibido ao jogador derrotado;
-- apresenta a diferenca de pontuacao e opcoes de continuar ou voltar.
 
 ## 1. Visao Geral
 
@@ -100,15 +116,57 @@ Isso significa que:
 - o Relay/Netcode cuida da partida em si;
 - cartas, turnos, pontuacao e fim de jogo continuam no stack nativo da Unity.
 
+O contexto narrativo coloca o jogador como um agente/estagiario ligado a Secretaria do Meio Ambiente, com a missao de organizar arquivos corrompidos e evidencias contra o `Barao do Descarte`, antagonista que representa o descarte irregular, a negligencia industrial e a poluicao do Rio Tiete. A jornada simboliza a recuperacao do rio desde a nascente em Salesopolis ate a Regiao Metropolitana de Sao Paulo.
+
 ## 2. Objetivo do Projeto
 
-O objetivo do projeto e unir:
+O objetivo do projeto e desenvolver um sistema de entretenimento digital educativo para Android que una:
 
 - mecanica de jogo da memoria;
-- tema ambiental/educativo;
+- tema ambiental/educativo sobre o Rio Tiete;
 - menus separados para campanha e online;
 - multiplayer para dois jogadores;
+- comunicacao em rede com modelo cliente-servidor;
 - base documentada para expansao futura.
+
+Como proposta academica, o jogo busca apoiar a educacao ambiental de criancas e a conscientizacao sobre descarte correto de residuos, coleta seletiva, poluicao hidrica, fauna local e preservacao dos recursos naturais.
+
+## 2.1. Tema, Motivacao e Proposta Educativa
+
+O tema escolhido no documento academico foi:
+
+`Rio Tiete: poluicao ambiental, descarte indevido e preservacao da natureza`
+
+A motivacao central e contribuir para a preservacao do Rio Tiete, reforcando valores de conservacao, manutencao ambiental e responsabilidade com as proximas geracoes. A proposta usa gamificacao para transformar conteudos ambientais em uma experiencia interativa, com pontuacao, progresso, competicao e narrativa.
+
+O jogo aborda:
+
+- poluicao por residuos solidos, como garrafas PET, pneus, entulho, embalagens e lixo urbano;
+- descarte inadequado de substancias quimicas e efluentes industriais;
+- impacto da poluicao na fauna, flora, saude publica e qualidade de vida;
+- importancia das matas ciliares, da coleta seletiva e do tratamento adequado de residuos;
+- necessidade de participacao coletiva entre sociedade, governo e empresas.
+
+## 2.2. Narrativa e Regras Gerais
+
+O gameplay central e baseado na memorizacao e associacao de pares em um tabuleiro de cartas viradas para baixo. Ao encontrar pares ligados a natureza, o jogador restaura elementos positivos do ecossistema; ao encontrar pares ligados a poluicao, remove residuos e recebe feedback educativo sobre o material.
+
+Conceitos narrativos principais:
+
+- protagonista: Julia, apresentada como personagem ligada a missao ambiental;
+- mentor: Sato, fiscal senior que orienta a jornada;
+- antagonista: Barao do Descarte, vilao industrial que simboliza a poluicao;
+- missao: recuperar arquivos/evidencias e limpar simbolicamente trechos do Rio Tiete;
+- titulo de conclusao: o jogador se torna um `Guardiao das Aguas`.
+
+Regras gerais:
+
+- o jogador deve virar cartas e formar pares;
+- pares corretos aumentam a pontuacao;
+- combos de acertos aumentam a recompensa;
+- no online, dois jogadores disputam o mesmo tabuleiro;
+- vence quem tiver melhor desempenho ao final da partida;
+- a experiencia prioriza fluidez, leitura visual simples e assimilacao do conteudo ambiental.
 
 ## 3. Tecnologias Utilizadas
 
@@ -168,6 +226,18 @@ Cena principal de gameplay. Apesar do nome antigo, ela e usada tanto para:
 `MainMenu -> Criar Partida / Encontrar Partida -> Sala TCP valida -> Relay -> Level3_Multiplayer`
 
 ## 7. Arquitetura do Online
+
+### 7.0 Fundamentos de rede aplicados
+
+O documento academico enquadra o projeto como um exercicio pratico de comunicacao de dados em rede. A base conceitual usada foi o modelo TCP/IP, com enfase em:
+
+- `Entrega`: o dado precisa chegar corretamente ao destino.
+- `Precisao`: a informacao recebida deve ser a mesma enviada.
+- `Pontualidade`: a comunicacao precisa ocorrer dentro de um tempo aceitavel para a experiencia do jogador.
+
+O projeto tambem usa o conceito de `socket`, formado por endereco IP e porta, para permitir que cada cliente Unity se conecte ao servidor TCP. A porta identifica o servico no host e a multiplexacao permite que o servidor mantenha mais de uma conexao ativa ao mesmo tempo.
+
+Na implementacao final, o TCP foi usado na camada de lobby/sessao por ser confiavel, ordenado e adequado para mensagens criticas, como criacao de sala, entrada por codigo, estado de pronto e repasse do codigo Relay. Ja a sincronizacao de gameplay em tempo real ficou com Unity Relay, Unity Transport e Netcode for GameObjects.
 
 ### 7.1 Lobby TCP
 
@@ -258,6 +328,25 @@ Essa separacao trouxe uma vantagem importante para o projeto academico:
 - a partida nao precisou ser reescrita;
 - o fluxo de sala ficou isolado;
 - quem continuar o projeto consegue mexer no lobby sem quebrar o gameplay online.
+
+### 7.4 Game loop educativo
+
+A estrutura de jogo segue um `game loop` educativo:
+
+1. o jogador entra pelo menu principal;
+2. escolhe modo historia ou modo online;
+3. observa o tabuleiro e memoriza as cartas;
+4. vira cartas para formar pares;
+5. recebe pontuacao, combo e feedback visual;
+6. associa pares a elementos de natureza, residuos e preservacao;
+7. conclui a rodada com resultado final e reforco da missao ambiental.
+
+Camadas principais:
+
+- `Interface`: menus, lobby, HUD, mensagens e telas finais.
+- `Logica`: embaralhamento, validacao de pares, turnos, pontos e combos.
+- `Feedback ambiental`: mensagens educativas, progressao visual e relacao entre acertos e recuperacao simbolica do rio.
+- `Comunicacao`: criacao/entrada em sala, prontidao, Relay Join Code e sincronizacao online.
 
 ## 8. Explicacao de Cada Classe
 
@@ -624,8 +713,25 @@ Se outra pessoa for continuar o trabalho, a recomendacao e seguir esta ordem:
 - O lobby TCP e complementar e nao substitui o Relay/Netcode.
 - Existem nomes antigos em algumas cenas e estruturas, mas o fluxo principal atual esta funcional.
 - Este README foi escrito com foco academico e de continuidade tecnica.
+- A direcao visual descrita no documento academico usa `Flat Design`, com formas simples, cores solidas e leitura clara para publico infantil e dispositivos mobile.
+- O README evita publicar identificadores academicos dos integrantes; os nomes foram mantidos por estarem diretamente ligados a autoria do trabalho.
 
-## 15. Resumo Final
+## 15. Referencias do Documento Academico
+
+As principais referencias citadas no documento original foram:
+
+- Adrenaline. `PGB 2022: 74,5% dos brasileiros jogam games e smartphones seguem na lideranca`.
+- CETESB. `Relatorio de qualidade das aguas interiores no Estado de Sao Paulo`.
+- CETESB. Comunicados sobre ampliacao de monitoramento do Rio Tiete e qualidade da agua.
+- Fundacao SOS Mata Atlantica. `Observando o Tiete`.
+- Game Jam Plus. Portal oficial.
+- Nielsen Norman Group. `Ten usability heuristics for user interface design`.
+- Forouzan, Behrouz A. `Comunicacao de Dados e Redes de Computadores`.
+- Tanenbaum, Andrew S.; Wetherall, David. `Redes de Computadores`.
+- Stallings, William. `Redes e Sistemas de Comunicacao de Dados`.
+- Secretaria de Meio Ambiente, Infraestrutura e Logistica do Estado de Sao Paulo. Portal institucional.
+
+## 16. Resumo Final
 
 Este projeto ja entrega:
 
